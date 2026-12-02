@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 /* An account step after Google sign-in: nothing here for search. */
 export const metadata: Metadata = {
-  title: 'Complete your profile | PakHotels',
+  title: 'Complete your profile',
   robots: { index: false, follow: true },
 };
 

@@ -5,7 +5,7 @@ import { getSiteName } from "@/lib/site-settings.server";
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSiteName();
   return {
-  title: `Signing you in — ${site}`,
+  title: "Signing you in",
   robots: { index: false, follow: false },
 };
 }

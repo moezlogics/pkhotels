@@ -4,7 +4,7 @@ import { getSiteName } from "@/lib/site-settings.server";
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSiteName();
   return {
-  title: `Account pending activation — ${site}`,
+  title: "Account pending activation",
   robots: { index: false, follow: false },
 };
 }

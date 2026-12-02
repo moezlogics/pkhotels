@@ -115,6 +115,8 @@ const nextConfig: NextConfig = {
     console.log(`📡 Rewriting /api and /uploads to: ${baseUrl}`);
     return {
       beforeFiles: [
+        // Search Console HTML-file verification: /google1a2b3c.html (app/site-verify).
+        { source: '/:file(google[a-z0-9]+\\.html)', destination: '/site-verify/:file' },
         // ✅ Sitemap XML rewrites
         { source: '/sitemap-pages.xml',  destination: '/sitemap-pages'  },
         { source: '/sitemap-blogs.xml',  destination: '/sitemap-blogs'  },

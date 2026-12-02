@@ -3,7 +3,7 @@ import Wishlist from '@/components/hotel/Wishlist';
 
 /* Hotels saved on this device. (Old address /tf-wishlist/ redirects here.) */
 export const metadata: Metadata = {
-  title: 'Saved hotels | PakHotels',
+  title: 'Saved hotels',
   alternates: { canonical: '/saved' },
   robots: { index: false, follow: true },
 };

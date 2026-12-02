@@ -3,7 +3,7 @@ import FindBooking from '@/components/hotel/FindBooking';
 
 /* Open or verify a booking. (Old address /tf-qr-code-scanner/ redirects here.) */
 export const metadata: Metadata = {
-  title: 'Find my booking | PakHotels',
+  title: 'Find My Booking — Look Up a Hotel Reservation',
   description: 'Open your PakHotels booking with its reference and your mobile number.',
   alternates: { canonical: '/find-booking' },
   // A lookup form, not a page anyone searches for.

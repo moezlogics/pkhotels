@@ -12,12 +12,16 @@ const STATIC_PAGES = [
   { url: '/hotels', priority: '0.9', changefreq: 'daily' },
   { url: '/list-your-hotel', priority: '0.7', changefreq: 'monthly' },
   { url: '/packages', priority: '0.6', changefreq: 'weekly' },
-  { url: '/find-booking', priority: '0.4', changefreq: 'yearly' },
   { url: '/blog', priority: '0.7', changefreq: 'daily' },
   { url: '/about', priority: '0.5', changefreq: 'monthly' },
   { url: '/contact', priority: '0.5', changefreq: 'monthly' },
   { url: '/privacy-policy', priority: '0.3', changefreq: 'yearly' },
   { url: '/terms', priority: '0.3', changefreq: 'yearly' },
+  { url: '/cookie-policy', priority: '0.3', changefreq: 'yearly' },
+  { url: '/refund-policy', priority: '0.3', changefreq: 'yearly' },
+  { url: '/listing-policy', priority: '0.3', changefreq: 'yearly' },
+  { url: '/disclaimer', priority: '0.3', changefreq: 'yearly' },
+  { url: '/safety-tips', priority: '0.4', changefreq: 'monthly' },
 ];
 
 export async function GET() {

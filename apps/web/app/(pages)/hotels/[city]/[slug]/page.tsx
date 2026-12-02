@@ -13,8 +13,9 @@ import { ReadMore, RecordView, SectionTabs, ShowAll } from '@/components/hotel/H
 import ReviewComposer from '@/components/hotel/HotelReviews';
 import { countryName, flag } from '@/lib/countries';
 import { AMENITIES, AMENITY_GROUPS, amenity } from '@/lib/hotel-amenities';
-import { COUPLE_POLICIES, LANGUAGE_LABELS, cityPath, fmtTime, hotelPath, hotelSeoDescription, hotelSeoTitle, isSegment, SEGMENTS, pkr, ratingWord, readStay, typeLabel, waLink } from '@/lib/hotels';
-import { cityInfo, hotelBySlug, hotelReviews, similarHotels } from '@/lib/hotels-server';
+import { COUPLE_POLICIES, LANGUAGE_LABELS, archiveDescription, archiveTitle, cityPath, fmtTime, hotelPath, hotelSeoDescription, hotelSeoTitle, isSegment, SEGMENTS, pkr, ratingWord, readStay, typeLabel, waLink } from '@/lib/hotels';
+import { cityInfo, hotelBySlug, hotelReviews, searchHotels, similarHotels } from '@/lib/hotels-server';
+import { INDEX, NOINDEX, ogImage } from '@/lib/seo/robots';
 
 type SP = Record<string, string | string[] | undefined>;
 type Props = { params: Promise<{ city: string; slug: string }>; searchParams: Promise<SP> };
@@ -36,29 +37,37 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { city, slug } = await params;
   if (isSegment(slug)) {
     const info = await cityInfo(city);
-    if (!info) return { title: 'Hotels | PakHotels', robots: { index: false } };
+    if (!info) return { title: 'Hotels', robots: NOINDEX };
     const sp = await searchParams;
     const seg = SEGMENTS[slug]!;
-    const title = `${seg.h1(info.name)} — Compare Prices & Book | PakHotels`;
-    const description = `${seg.h1(info.name)}: compare real room prices per night, photos and verified guest reviews, and book online in a minute.`;
+    const h1 = seg.h1(info.name);
+    const res = await searchHotels({ city: info.slug, limit: 1, sort: 'price_asc', ...(seg.type ? { type: seg.type } : {}), ...(seg.stars ? { stars: seg.stars } : {}) });
+    const total = res?.total ?? 0;
+    const cheapest = res?.items?.[0]?.minPrice;
+    const title = archiveTitle(h1, total, cheapest);
+    const description = archiveDescription(h1, total, cheapest, info.name);
+    const image = ogImage(h1, total > 1 ? `${total} places to stay · Compare room prices and reviews` : undefined);
     return {
-      title,
+      title: { absolute: title },
       description,
       alternates: { canonical: `/hotels/${info.slug}/${slug}` },
-      openGraph: { title, description, url: `/hotels/${info.slug}/${slug}` },
-      ...(FILTERS.some((k) => sp[k]) ? { robots: { index: false, follow: true } } : {}),
+      openGraph: { title, description, url: `/hotels/${info.slug}/${slug}`, images: [image] },
+      twitter: { card: 'summary_large_image', title, description, images: [image] },
+      robots: FILTERS.some((k) => sp[k]) || total < 2 ? NOINDEX : INDEX,
     };
   }
   const h = await hotelBySlug(slug);
-  if (!h) return { title: 'Hotel not found | PakHotels', robots: { index: false } };
+  if (!h) return { title: 'Hotel not found', robots: NOINDEX };
   const title = hotelSeoTitle(h);
   const description = hotelSeoDescription(h);
+  const image = h.coverImage ? abs(h.coverImage) : ogImage(h.name, [h.areaName, h.cityName].filter(Boolean).join(', '));
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: { canonical: hotelPath(h.slug, h.citySlug) },
-    openGraph: { type: 'website', siteName: 'PakHotels', locale: 'en_PK', title, description, url: hotelPath(h.slug, h.citySlug), images: h.coverImage ? [{ url: abs(h.coverImage), width: 1200, height: 630, alt: h.name }] : undefined },
-    twitter: { card: 'summary_large_image', title, description, images: h.coverImage ? [abs(h.coverImage)] : undefined },
+    openGraph: { type: 'website', siteName: 'PakHotels', locale: 'en_PK', title, description, url: hotelPath(h.slug, h.citySlug), images: [{ url: image, width: 1200, height: 630, alt: h.name }] },
+    twitter: { card: 'summary_large_image', title, description, images: [image] },
+    robots: INDEX,
   };
 }
 
@@ -145,7 +154,11 @@ async function HotelPage({ h, searchParams }: { h: NonNullable<Awaited<ReturnTyp
     url: abs(hotelPath(h.slug, h.citySlug)),
     description: h.shortDescription || hotelSeoDescription(h),
     image: images.slice(0, 8).map(abs),
-    address: { '@type': 'PostalAddress', streetAddress: h.address, addressLocality: h.cityName, addressCountry: 'PK' },
+    mainEntityOfPage: abs(hotelPath(h.slug, h.citySlug)),
+    address: { '@type': 'PostalAddress', streetAddress: h.address || h.areaName || undefined, addressLocality: h.cityName, addressCountry: 'PK' },
+    containedInPlace: { '@type': 'City', name: h.cityName, url: abs(cityPath(h.citySlug)) },
+    ...(h.rooms.length ? { numberOfRooms: h.rooms.length } : {}),
+    ...(h.languages?.length ? { knowsLanguage: h.languages.map((l) => LANGUAGE_LABELS[l] ?? l) } : {}),
     ...(located ? { geo: { '@type': 'GeoCoordinates', latitude: h.lat, longitude: h.lng }, hasMap: `https://www.google.com/maps?q=${h.lat},${h.lng}` } : {}),
     ...(h.contact?.phone ? { telephone: h.contact.phone } : {}),
     petsAllowed: !!h.petsAllowed,

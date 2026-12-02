@@ -13,16 +13,29 @@ import { cityPath, type HotelCardData, SEGMENTS, segmentPath } from '@/lib/hotel
 import { featuredHotels, hotelCities, searchHotels } from '@/lib/hotels-server';
 import { serverApi } from '@/lib/server-api';
 import { transformBlogsToPosts } from '@/lib/utils/blog-utils';
+import HomeSeoContent from '@/components/home/HomeSeoContent';
+import { getSiteSettings } from '@/lib/site-settings.server';
+import { DEFAULT_SEO_DESCRIPTION, DEFAULT_SEO_TITLE } from '@/lib/site-settings';
+import { stripBrand } from '@/lib/seo/page-seo';
+import { INDEX } from '@/lib/seo/robots';
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
-  title: 'PakHotels — Book Hotels in Pakistan Online at Real Prices',
-  description:
-    'Book hotels in Lahore, Islamabad, Karachi, Murree, Multan and across Pakistan. Compare real room prices per night, photos and verified guest reviews, and reserve in a minute.',
-  alternates: { canonical: '/' },
-  openGraph: { title: 'PakHotels — Book Hotels in Pakistan Online at Real Prices', description: 'Book hotels in Lahore, Islamabad, Karachi, Murree, Multan and across Pakistan. Compare real room prices per night, photos and verified guest reviews, and reserve in a minute.', url: '/' },
-};
+/* Settings → General (default title / description) wins; the site name never goes in the title. */
+export async function generateMetadata(): Promise<Metadata> {
+  const s = await getSiteSettings();
+  const title = stripBrand(s.seoTitle || '') || DEFAULT_SEO_TITLE;
+  const description = s.seoDescription || DEFAULT_SEO_DESCRIPTION;
+  const image = s.ogImageUrl || '/opengraph-image';
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: '/' },
+    openGraph: { type: 'website', title, description, url: '/', images: [{ url: image, width: 1200, height: 630, alt: title }] },
+    twitter: { card: 'summary_large_image', title, description, images: [image] },
+    robots: INDEX,
+  };
+}
 
 /** Ways people actually choose a hotel here — each is a saved search. */
 const TRIP_TYPES = [
@@ -42,7 +55,9 @@ const FAQ = [
   { q: 'How do I know my booking is confirmed?', a: 'You see it in My trips straight away. Some hotels confirm instantly; the rest within a few hours. You can WhatsApp the hotel from your booking too.' },
   { q: 'Can couples stay? What should I bring?', a: 'Each hotel shows its rule: families only, couples with nikah nama, or couple friendly. Every hotel asks for an original CNIC for each adult at check-in, or a passport for foreigners.' },
   { q: 'Can I cancel?', a: 'Yes, from My trips. Each hotel’s cancellation rule is shown on its page and again before you book.' },
-  { q: 'Are the reviews real?', a: 'Only guests who booked through PakHotels and stayed can write a review.' },
+  { q: 'Are the reviews real?', a: 'Reviews are written by signed-in guests, one per hotel per account, and checked before they appear. Reviews from guests who booked and stayed through the site carry a “Stayed here” mark.' },
+  { q: 'Which cities can I book hotels in?', a: 'Lahore, Islamabad, Karachi, Multan and Rawalpindi have the most hotels, with Murree, the northern valleys and more cities being added every week. Each city page lists every place to stay there with its cheapest room.' },
+  { q: 'Can foreign tourists book here?', a: 'Yes. Enter an international mobile number and email, tick “Foreign national” and choose your passport country. Hotels show whether they host foreign guests and handle police registration; bring your passport with a valid Pakistan visa.' },
 ];
 
 function Rail({ title, eyebrow, href, hotels, first }: { title: ReactNode; eyebrow: string; href: string; hotels: HotelCardData[]; first?: boolean }) {
@@ -261,6 +276,8 @@ export default async function Home() {
           <BlogSection initialPosts={posts} />
         </div>
       )}
+
+      <HomeSeoContent cities={cities} />
 
       {/* ── FAQ ── */}
       <section className="container mx-auto px-4 pt-8 md:pt-12">

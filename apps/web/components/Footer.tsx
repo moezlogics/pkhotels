@@ -133,9 +133,14 @@ const Footer = async () => {
 
         <div className="flex flex-col gap-2 border-t border-white/10 py-5 text-[14px] text-white/50 sm:flex-row sm:items-center sm:justify-between">
           <p>{settings.copyrightText ? settings.copyrightText.replace('{year}', String(year)) : `© ${year} ${r.siteName}. All rights reserved.`}</p>
-          <nav aria-label="Legal" className="flex gap-5">
+          <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2">
             <Link href="/privacy-policy" className="hover:text-white">Privacy</Link>
             <Link href="/terms" className="hover:text-white">Terms</Link>
+            <Link href="/cookie-policy" className="hover:text-white">Cookies</Link>
+            <Link href="/refund-policy" className="hover:text-white">Refunds</Link>
+            <Link href="/listing-policy" className="hover:text-white">Listing policy</Link>
+            <Link href="/disclaimer" className="hover:text-white">Disclaimer</Link>
+            <Link href="/safety-tips" className="hover:text-white">Safety tips</Link>
             <Link href="/contact" className="hover:text-white">Contact</Link>
           </nav>
         </div>

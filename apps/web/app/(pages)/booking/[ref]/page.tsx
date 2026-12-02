@@ -4,7 +4,7 @@ import BookingView from '@/components/hotel/BookingView';
 
 type Props = { params: Promise<{ ref: string }> };
 
-export const metadata: Metadata = { title: 'Your booking | PakHotels', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: 'Your booking', robots: { index: false, follow: false } };
 
 export default async function BookingPage({ params }: Props) {
   const { ref } = await params;

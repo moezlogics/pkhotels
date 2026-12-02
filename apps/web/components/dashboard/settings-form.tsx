@@ -14,6 +14,7 @@ import { apiErrorMessage } from "@/components/dashboard/api-error";
 import { getAccessToken, siteSettingsApi } from "@/lib/api";
 import { DEFAULT_SITE_SETTINGS, withLiveDefaults, type SiteSettings } from "@/lib/site-settings";
 import { refreshSiteSettings } from "@/app/actions/refresh-cache";
+import { verificationCodes } from "@/lib/verification";
 import { cn } from "@/lib/utils";
 
 /*
@@ -25,6 +26,42 @@ import { cn } from "@/lib/utils";
  * (refreshSiteSettings), so the change is live on the next page view instead
  * of whenever the hourly cache happened to expire.
  */
+
+/** Plain names for the warning when a value is not accepted. */
+const LABELS: Record<string, string> = {
+  gaMeasurementId: "Google Analytics ID (must look like G-XXXXXXXXXX)",
+  googleVerification: "Google Search Console code",
+  bingVerification: "Bing code",
+  primaryColor: "Primary colour (#rrggbb)",
+  darkColor: "Dark colour (#rrggbb)",
+  priceTagColor: "Price tag colour (#rrggbb)",
+  browserBarColor: "Browser bar colour (#rrggbb)",
+  contactEmail: "Email",
+  logoUrl: "Logo",
+  footerLogoUrl: "Footer logo",
+  faviconUrl: "Favicon",
+  heroImageUrl: "Hero image",
+  ogImageUrl: "Share image",
+  announcementLink: "Announcement link",
+  socialFacebook: "Facebook link",
+  socialInstagram: "Instagram link",
+  socialYoutube: "YouTube link",
+  socialLinkedin: "LinkedIn link",
+  socialTiktok: "TikTok link",
+  socialX: "X link",
+};
+
+/** Fetches the homepage as Google would and says whether the verification tag is on it. */
+async function checkHomepageTag(codes: string[]) {
+  try {
+    const html = await (await fetch(`/?verify-check=${Date.now()}`, { cache: "no-store" })).text();
+    const live = codes.every((c) => html.includes(`content="${c}"`));
+    if (live) toast.success("Search Console tag is live on the homepage", { description: "You can press Verify in Search Console now." });
+    else toast.message("Tag not on the homepage yet", { description: "It appears within a few minutes; if a CDN like Cloudflare caches pages, purge its cache, then Verify." });
+  } catch {
+    /* the check is a courtesy */
+  }
+}
 
 export function useSettingsForm() {
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
@@ -56,6 +93,22 @@ export function useSettingsForm() {
     try {
       const patch = Object.fromEntries(keys.map((k) => [k, settings[k]])) as Partial<SiteSettings>;
       const data = await siteSettingsApi.save(patch);
+      /*
+       * A value the API could not use (a colour that is not #rrggbb, an
+       * Analytics ID that is not G-…, a link with spaces) comes back empty.
+       * That used to happen silently — so the setting "did nothing".
+       */
+      const rejected = keys.filter((k) => {
+        const sent = patch[k];
+        const got = (data as unknown as Record<string, unknown> | undefined)?.[k as string];
+        return typeof sent === "string" && sent.trim() !== "" && (got === "" || got === undefined || got === null);
+      });
+      if (rejected.length) {
+        toast.warning("Some values were not saved", {
+          description: `Check the format of: ${rejected.map((k) => LABELS[k as string] ?? String(k)).join(", ")}.`,
+          duration: 10000,
+        });
+      }
       const merged = withLiveDefaults({ ...DEFAULT_SITE_SETTINGS, ...(data ?? {}) });
       setSettings(merged);
       setSaved(merged);
@@ -65,6 +118,11 @@ export function useSettingsForm() {
           ? "Live on the site now — refresh any open page to see it."
           : "Saved. The site picks it up within a few minutes.",
       });
+      // Search Console: confirm the tag is really on the homepage before the admin presses "Verify".
+      if (keys.includes("googleVerification" as keyof SiteSettings)) {
+        const codes = verificationCodes(String((data as unknown as Record<string, unknown> | undefined)?.googleVerification ?? ""));
+        if (codes.length) void checkHomepageTag(codes);
+      }
     } catch (error) {
       toast.error(apiErrorMessage(error, "Could not save settings"));
     } finally {

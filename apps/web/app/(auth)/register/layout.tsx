@@ -4,7 +4,7 @@ import { getSiteName } from "@/lib/site-settings.server";
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSiteName();
   return {
-  title: `Create an account — ${site}`,
+  title: "Create an account",
   description:
     `Create a free ${site} account to book hotels across Pakistan, or to list your hotel.`,
   robots: { index: false, follow: true },

@@ -3,7 +3,7 @@ import MyBookings from '@/components/hotel/MyBookings';
 
 /* A guest's bookings. (Old address /my-account/ redirects here.) */
 export const metadata: Metadata = {
-  title: 'My trips | PakHotels',
+  title: 'My trips',
   description: 'See and manage your hotel bookings on PakHotels.',
   alternates: { canonical: '/trips' },
   robots: { index: false, follow: true },

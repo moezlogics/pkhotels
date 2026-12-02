@@ -28,11 +28,11 @@ export async function generateMetadata(
 
     if (!category) return {};
 
-    const title = category.metaTitle?.trim() || `${category.name}: Renting Guides & Tips | PakHotels`;
+    const title = category.metaTitle?.trim() || `${category.name} — Travel Guides & Hotel Tips`;
     const description =
       category.metaDescription?.trim() ||
       category.description?.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().substring(0, 160) ||
-      `${category.name} articles on PakHotels: guides and tips for renting houses, portions, flats and rooms in Pakistan.`;
+      `${category.name}: travel guides for Pakistan — where to stay, room prices, getting around and what to see.`;
     const canonical = category.canonicalUrl || `/blog/category/${slug}`;
     return {
       title: { absolute: title },
@@ -42,7 +42,7 @@ export async function generateMetadata(
     };
   } catch (error) {
     return {
-      title: { absolute: 'Travel Guides & Hotel Tips | PakHotels' },
+      title: { absolute: 'Travel Guides & Hotel Tips' },
     };
   }
 }

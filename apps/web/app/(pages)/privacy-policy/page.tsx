@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import StaticPageView from '@/components/StaticPageView';
 import { pageMetadata } from '@/lib/seo/page-seo';
-import { getSiteName } from "@/lib/site-settings.server";
 
 // Text edited in Dashboard → Static Pages shows up within 5 minutes (and after a build made while the API was down).
 export const revalidate = 300;
@@ -12,10 +11,9 @@ export const revalidate = 300;
  */
 
 export async function generateMetadata(): Promise<Metadata> {
-  const site = await getSiteName();
   return pageMetadata('privacy-policy', {
-    title: `Privacy Policy — ${site}`,
-    description: `How ${site} collects, uses and protects your information when you search hotels, make a booking, create an account or list a hotel.`,
+    title: 'Privacy Policy — How Guest and Hotel Data Is Used',
+    description: 'What we collect when you search, book a room or list a hotel, why we need it, who sees it (only the hotel you book) and how to have it deleted.',
     path: '/privacy-policy',
   });
 }

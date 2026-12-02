@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo/page-seo";
-import { getSiteName } from "@/lib/site-settings.server";
 
 /*
  * The page's metadata lives here (it was a client component when this was
@@ -11,10 +10,9 @@ import { getSiteName } from "@/lib/site-settings.server";
  * Meta Title / Meta Description win over the fallback below.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const site = await getSiteName();
-  return pageMetadata("about", {
-    title: `About ${site} — Pakistan's Hotel Booking Site`,
-    description: "Who we are: a Pakistani hotel booking site with real room prices, verified guest reviews and bookings confirmed by the hotel itself.",
+    return pageMetadata("about", {
+    title: 'About Us — An Online Hotel Booking Site Built for Pakistan',
+    description: "Why we built a hotel booking site for Pakistan: live room prices, house rules shown up front, reviews from real stays and bookings the hotel confirms itself.",
     path: "/about",
     keywords: ["about pakhotels", "hotel booking pakistan", "online hotel booking pakistan"],
   });

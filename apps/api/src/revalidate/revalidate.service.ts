@@ -38,7 +38,10 @@ export class RevalidateService {
 
   // ── Existing ISR webhook (unchanged) ──────────────────────────────────────
   private async callWebHook(tags: string[], paths: string[]): Promise<void> {
+    // REVALIDATE_URL: the website on this server (http://127.0.0.1:<port>), when the
+    // public address is not reachable from the server itself.
     const webUrl =
+      this.configService.get<string>('REVALIDATE_URL') ||
       this.configService.get<string>('WEB_URL') ||
       this.configService.get<string>('FRONTEND_URL') ||
       this.configService.get<string>('APP_URL');
@@ -69,8 +72,8 @@ export class RevalidateService {
       );
     } catch (err: any) {
       const status = err?.response?.status;
-      this.logger.debug(
-        `revalidate webhook ${url} failed${status ? ` (${status})` : ''}: ${err?.message}`,
+      this.logger.warn(
+        `Page refresh after a save failed — ${url}${status ? ` answered ${status}` : ''}: ${err?.message}. Pages update on their own within a few minutes; set REVALIDATE_URL or check REVALIDATE_SECRET.`,
       );
     }
   }

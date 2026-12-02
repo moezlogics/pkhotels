@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import HotelsListing from '@/components/hotel/HotelsListing';
 import { cityInfo, hotelBySlug } from '@/lib/hotels-server';
-import { hotelPath, isSegment, SEGMENTS } from '@/lib/hotels';
+import { archiveDescription, archiveTitle, hotelPath, isSegment, SEGMENTS } from '@/lib/hotels';
+import { searchHotels } from '@/lib/hotels-server';
+import { INDEX, NOINDEX, ogImage } from '@/lib/seo/robots';
 
 /*
  * /hotels/<one segment> is one of three things:
@@ -28,26 +30,39 @@ function qs(sp: SP) {
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { city } = await params;
   const sp = await searchParams;
-  const noindex = filtered(sp) ? { robots: { index: false, follow: true } } : {};
+  const isFiltered = filtered(sp);
   if (isSegment(city)) {
     const seg = SEGMENTS[city]!;
-    const title = `${seg.h1('Pakistan')} — Compare Prices & Book | PakHotels`;
-    const description = `${seg.h1('Pakistan')}: compare real room prices per night, photos and verified guest reviews in every city, and book online in a minute.`;
-    return { title, description, alternates: { canonical: `/hotels/${city}` }, openGraph: { title, description, url: `/hotels/${city}` }, ...noindex };
+    const h1 = seg.h1('Pakistan');
+    const res = await searchHotels({ limit: 1, sort: 'price_asc', ...(seg.type ? { type: seg.type } : {}), ...(seg.stars ? { stars: seg.stars } : {}) });
+    const total = res?.total ?? 0;
+    const cheapest = res?.items?.[0]?.minPrice;
+    const title = archiveTitle(h1, total, cheapest);
+    const description = archiveDescription(h1, total, cheapest, 'Pakistan');
+    const image = ogImage(h1, total > 1 ? `${total} places to stay · Compare room prices and reviews` : undefined);
+    return {
+      title: { absolute: title },
+      description,
+      alternates: { canonical: `/hotels/${city}` },
+      openGraph: { title, description, url: `/hotels/${city}`, images: [image] },
+      twitter: { card: 'summary_large_image', title, description, images: [image] },
+      // Same rule as the sitemap: a kind of stay with fewer than two hotels is not worth indexing yet.
+      robots: isFiltered || total < 2 ? NOINDEX : INDEX,
+    };
   }
   const info = await cityInfo(city);
-  if (!info) return { title: 'Hotels | PakHotels', robots: { index: false } };
-  const from = info.minPrice ? ` from Rs ${info.minPrice.toLocaleString('en-PK')}` : '';
-  const title = info.metaTitle || `Hotels in ${info.name} — ${info.count > 1 ? `${info.count} Hotels` : 'Book Online'}${from} | PakHotels`;
-  const description =
-    info.metaDescription ||
-    `Compare ${info.count > 1 ? `${info.count} hotels` : 'hotels'} in ${info.name} with real room prices${from ? `${from} a night` : ' per night'}, photos and verified guest reviews. Family, couple-friendly and budget stays — book online in a minute.`;
+  if (!info) return { title: 'Hotels', robots: NOINDEX };
+  const h1 = `Hotels in ${info.name}`;
+  const title = (info.metaTitle || '').replace(/\s*[|—–-]\s*PakHotels(\.pk)?\s*$/i, '').trim() || archiveTitle(h1, info.count, info.minPrice);
+  const description = info.metaDescription || archiveDescription(h1, info.count, info.minPrice, info.name);
+  const image = info.thumbnail || ogImage(h1, info.count > 1 ? `${info.count} places to stay · Compare room prices and reviews` : 'Compare room prices and reviews');
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: { canonical: `/hotels/${info.slug}` },
-    openGraph: { title, description, url: `/hotels/${info.slug}`, ...(info.thumbnail ? { images: [info.thumbnail] } : {}) },
-    ...noindex,
+    openGraph: { title, description, url: `/hotels/${info.slug}`, images: [image] },
+    twitter: { card: 'summary_large_image', title, description, images: [image] },
+    robots: isFiltered || info.count === 0 ? NOINDEX : INDEX,
   };
 }
 
@@ -82,6 +97,7 @@ export default async function CityOrSegment({ params, searchParams }: Props) {
         title={`Hotels in ${info.name}`}
         intro={`${info.count} ${info.count === 1 ? 'place' : 'places'} to stay in ${info.name}. Choose your dates to see free rooms and the price for your stay.`}
         description={info.description}
+        minPrice={info.minPrice}
       />
     );
   }

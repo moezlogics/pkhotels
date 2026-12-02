@@ -5,6 +5,7 @@ import { Package } from '@pakhotels/db/schemas/package.schema';
 import { Page } from '@pakhotels/db/schemas/page.schema';
 import { RevalidateService } from '../revalidate/revalidate.service';
 import { PLAN_BENEFITS, STATIC_PAGES } from './setup-content';
+import { cityHtml } from './city-content';
 
 /*
  * One-time data changes that ship with a release and run by themselves after
@@ -24,6 +25,12 @@ import { PLAN_BENEFITS, STATIC_PAGES } from './setup-content';
  *   plans-v4-profile the public profile page becomes a plan benefit: on for
  *                    paid plans, off for Free (packages that already have the
  *                    switch set are left alone).
+ *   static-pages-v2  the site's own pages, hotel edition: About, Contact,
+ *                    Privacy, Terms, Cookie Policy, Disclaimer, Listing
+ *                    Policy, Refund Policy and Safety Tips. Missing pages are
+ *                    created; pages nobody has edited get the new wording.
+ *   city-content-v1  the text under each city's hotel list (city.description),
+ *                    from city-content.ts — only where the field is empty.
  */
 @Injectable()
 export class SetupService implements OnApplicationBootstrap {
@@ -77,6 +84,54 @@ export class SetupService implements OnApplicationBootstrap {
     await this.job('static-pages-v1', () => this.staticPages());
     await this.job('plans-v3', () => this.plansV3());
     await this.job('plans-v4-profile', () => this.plansProfile());
+    await this.job('static-pages-v2', () => this.staticPagesV2());
+    await this.job('city-content-v1', () => this.cityContent());
+  }
+
+  /**
+   * Pages that do not exist are created; pages nobody has edited since they
+   * were created (updatedAt equals createdAt) get the new wording. A page an
+   * admin has changed is never touched.
+   */
+  private async staticPagesV2() {
+    const created: string[] = [];
+    const refreshed: string[] = [];
+    for (const page of STATIC_PAGES) {
+      const existing: any = await this.pages.findOne({ slug: page.slug }).lean().exec();
+      if (!existing) {
+        await this.pages.create({ ...page, status: 'PUBLISHED' });
+        created.push(page.slug);
+        continue;
+      }
+      const untouched = existing.createdAt && existing.updatedAt && Math.abs(new Date(existing.updatedAt).getTime() - new Date(existing.createdAt).getTime()) < 5_000;
+      if (untouched) {
+        const now = new Date();
+        // Straight to the collection, so createdAt and updatedAt stay equal ("never edited").
+        await this.pages.collection.updateOne({ _id: existing._id }, { $set: { ...page, status: 'PUBLISHED', createdAt: now, updatedAt: now } });
+        refreshed.push(page.slug);
+      }
+    }
+    const slugs = [...created, ...refreshed];
+    void this.revalidate.revalidate({ tags: ['pages', ...slugs.map((s) => `page:slug:${s}`)], paths: slugs.map((s) => `/${s}`) });
+    return { created, refreshed };
+  }
+
+  /** The text under each city's hotel list — written only where the city has none. */
+  private async cityContent() {
+    const slug = (s: string) => String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    const col = this.connection.collection('cities');
+    const cities = await col.find({}, { projection: { name: 1, description: 1 } }).toArray();
+    const linkable = new Set(cities.map((c: any) => slug(c.name)));
+    const filled: string[] = [];
+    for (const c of cities as any[]) {
+      if (String(c.description ?? '').replace(/<[^>]+>/g, '').trim()) continue;
+      const html = cityHtml(c.name, slug(c.name), linkable);
+      if (!html) continue;
+      await col.updateOne({ _id: c._id }, { $set: { description: html, updatedAt: new Date() } });
+      filled.push(c.name);
+    }
+    void this.revalidate.revalidate({ tags: ['cities'], paths: ['/hotels', ...filled.map((n) => `/hotels/${slug(n)}`)] });
+    return { filled };
   }
 
   /** The profile page as a plan benefit: on for the paid plans, off for Free — only where nobody has set it yet. */

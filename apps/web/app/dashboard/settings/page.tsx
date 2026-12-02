@@ -39,7 +39,7 @@ const KEYS: (keyof SiteSettings)[] = [
   "siteName", "tagline", "contactPhone", "contactWhatsapp", "contactEmail", "address", "officeHours",
   "socialFacebook", "socialInstagram", "socialYoutube", "socialLinkedin", "socialTiktok", "socialX",
   "footerAbout", "copyrightText",
-  "seoTitle", "seoDescription", "ogImageUrl", "gaMeasurementId", "googleVerification",
+  "seoTitle", "seoDescription", "ogImageUrl", "gaMeasurementId", "googleVerification", "bingVerification",
   "announcementEnabled", "announcementText", "announcementLink",
   "homeShowCities", "homeShowLatest", "homeLatestCount", "homeShowAgentBand", "homeShowPlans", "homeShowAgencies", "homeShowBlog", "homeShowFaq",
   "defaultCity", "listingsPerPage", "soldGraceDays", "floatingWhatsapp",
@@ -114,7 +114,12 @@ export default function GeneralSettingsPage() {
 
             <SettingsCard title="Tracking & verification">
               <TextField id="gaMeasurementId" label="Google Analytics ID" value={settings.gaMeasurementId} placeholder={DEFAULT_GA_ID} onChange={(v) => set("gaMeasurementId", v.toUpperCase())} hint="Looks like G-XXXXXXXXXX. Empty keeps the current one." />
-              <TextField id="googleVerification" label="Google Search Console code" value={settings.googleVerification} placeholder="The content value from the HTML tag method" maxLength={100} onChange={(v) => set("googleVerification", v)} />
+              <Field label="Google Search Console" htmlFor="googleVerification" hint={<>Paste the whole <code>&lt;meta&gt;</code> tag, just its code, or the HTML file name (<code>google….html</code>) — all work. Several properties? One per line. In Search Console use a <strong>URL-prefix</strong> property (a Domain property is verified by DNS instead).</>}>
+                <Textarea id="googleVerification" rows={2} value={settings.googleVerification} placeholder={'<meta name="google-site-verification" content="…" />'} onChange={(e) => set("googleVerification", e.target.value)} />
+              </Field>
+              <Field label="Bing Webmaster Tools" htmlFor="bingVerification" hint={<>The <code>msvalidate.01</code> tag or its code.</>}>
+                <Textarea id="bingVerification" rows={2} value={settings.bingVerification} placeholder={'<meta name="msvalidate.01" content="…" />'} onChange={(e) => set("bingVerification", e.target.value)} />
+              </Field>
             </SettingsCard>
 
             <SettingsCard title="Announcement bar" description="A one-line message above the header on every page — an offer, a holiday notice, a new feature.">

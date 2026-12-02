@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { INDEX, NOINDEX, ogImage } from '@/lib/seo/robots';
 import HotelsListing from '@/components/hotel/HotelsListing';
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -10,11 +11,12 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const sp = await searchParams;
   const filtered = FILTERS.some((k) => sp[k]);
   return {
-    title: 'Hotels in Pakistan — Compare Room Prices & Book Online | PakHotels',
-    description: 'Compare hotels in Lahore, Islamabad, Karachi, Murree and across Pakistan: real room prices per night, photos and verified guest reviews. Book online in a minute.',
+    title: { absolute: 'Hotels in Pakistan — Compare Room Prices & Book Online' },
+    description: 'Compare hotels in Lahore, Islamabad, Karachi, Multan and more: nightly room prices, photos, house rules and guest reviews in one place. Book a room in a minute.',
     alternates: { canonical: '/hotels' },
-    openGraph: { title: 'Hotels in Pakistan — Compare Room Prices & Book Online', url: '/hotels' },
-    ...(filtered ? { robots: { index: false, follow: true } } : {}),
+    openGraph: { title: 'Hotels in Pakistan — Compare Room Prices & Book Online', url: '/hotels', images: [ogImage('Hotels in Pakistan', 'Compare nightly room prices, photos and guest reviews')] },
+    twitter: { card: 'summary_large_image', images: [ogImage('Hotels in Pakistan', 'Compare nightly room prices, photos and guest reviews')] },
+    robots: filtered ? NOINDEX : INDEX,
   };
 }
 

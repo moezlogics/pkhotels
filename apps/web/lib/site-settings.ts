@@ -64,6 +64,8 @@ export interface SiteSettings extends AdSettings, NotifySettings {
   ogImageUrl: string;
   gaMeasurementId: string;
   googleVerification: string;
+  /** Bing Webmaster Tools code (msvalidate.01). */
+  bingVerification: string;
   announcementEnabled: boolean;
   announcementText: string;
   announcementLink: string;
@@ -139,6 +141,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   ogImageUrl: '',
   gaMeasurementId: '',
   googleVerification: '',
+  bingVerification: '',
   announcementEnabled: false,
   announcementText: '',
   announcementLink: '',
@@ -160,9 +163,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
 
 /** Social links the footer shows until the admin enters their own. */
 export const DEFAULT_SOCIALS: [string, string][] = [];
-export const DEFAULT_SEO_TITLE = 'PakHotels — Book Hotels in Pakistan Online at Real Prices';
+export const DEFAULT_SEO_TITLE = 'Book Hotels in Pakistan Online at Real Room Prices';
 export const DEFAULT_SEO_DESCRIPTION =
-  'Book hotels in Lahore, Islamabad, Karachi, Murree, Multan and across Pakistan. Compare real room prices per night, photos and verified guest reviews, and reserve in a minute.';
+  'Book hotels in Lahore, Islamabad, Karachi, Multan and across Pakistan. Compare nightly room prices, photos, house rules and reviews, then reserve in a minute.';
 export const DEFAULT_TAGLINE = 'Hotels across Pakistan — real prices, real reviews, booked in a minute.';
 export const DEFAULT_COPYRIGHT = '© {year} PakHotels. All rights reserved.';
 

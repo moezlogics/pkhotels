@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import StaticPageView from '@/components/StaticPageView';
 import { pageMetadata } from '@/lib/seo/page-seo';
-import { getSiteName } from "@/lib/site-settings.server";
 
 // Text edited in Dashboard → Static Pages shows up within 5 minutes (and after a build made while the API was down).
 export const revalidate = 300;
@@ -12,10 +11,9 @@ export const revalidate = 300;
  */
 
 export async function generateMetadata(): Promise<Metadata> {
-  const site = await getSiteName();
   return pageMetadata('contact', {
-    title: `Contact ${site} — Phone, WhatsApp & Email`,
-    description: `Get in touch with ${site} by phone, WhatsApp or email — for help with a booking, listing your hotel, plans and boosts, or to report a problem.`,
+    title: 'Contact Us — Booking Help, Hotel Listings & Support',
+    description: 'Call, WhatsApp or email our team for help with a hotel booking, listing or claiming your hotel, plans and invoices, or to report a problem with a stay.',
     path: '/contact',
   });
 }

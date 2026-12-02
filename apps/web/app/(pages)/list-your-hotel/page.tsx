@@ -3,15 +3,18 @@ import Link from 'next/link';
 import { ArrowRight, BellRing, CalendarRange, Check, KeyRound, MessageCircle, Percent, ShieldCheck, Smartphone, Star, Wallet } from 'lucide-react';
 import CommissionCalculator from '@/components/hotel/CommissionCalculator';
 import { activePlans } from '@/lib/hotels-server';
+import { INDEX, ogImage } from '@/lib/seo/robots';
 import { planBenefits, planPrice, type Plan } from '@/lib/plans';
 
 export const revalidate = 600;
 
 export const metadata: Metadata = {
-  title: 'List Your Hotel on PakHotels — Free to List, Pay Only for Stays',
+  title: 'List Your Hotel Free — Get Direct Bookings, Pay Only for Stays',
   description:
-    'Get bookings for your hotel, guest house or resort in Pakistan. Free to list, a small commission only on completed stays (0% on Premium), guest phone and WhatsApp, your own prices and calendar.',
+    'Put your hotel, guest house or resort in front of travellers across Pakistan. Listing is free, commission applies only to completed stays, and you set prices.',
   alternates: { canonical: '/list-your-hotel' },
+  openGraph: { title: 'List Your Hotel Free — Get Direct Bookings', description: 'Free to list. Commission only on completed stays. Your prices, your calendar.', url: '/list-your-hotel', images: [ogImage('List your hotel free', 'Commission only on completed stays · Your prices, your calendar')] },
+  robots: INDEX,
 };
 
 const START = '/register?next=/dashboard/hotel';

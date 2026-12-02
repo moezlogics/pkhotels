@@ -13,6 +13,8 @@ import { CurrencyProvider } from "@/components/Currency";
 import PushPrompt from "@/components/push/PushPrompt";
 import { getSiteSettings } from "@/lib/site-settings.server";
 import { isHex, themeStyle } from "@/lib/site-settings";
+import { verificationCodes } from "@/lib/verification";
+import { stripBrand } from "@/lib/seo/page-seo";
 
 // PakHotels's type: Manrope for reading (through the --font-geist-sans
 // variable the stylesheet already reads), Bricolage Grotesque for headings.
@@ -39,7 +41,7 @@ const display = Bricolage_Grotesque({
 const metadataBase: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://pakhotels.pk'),
   title: {
-    default: "PakHotels — Book Hotels in Pakistan Online at Real Prices",
+    default: "Book Hotels in Pakistan Online at Real Room Prices",
     // Pages write their own full titles.
     template: "%s"
   },
@@ -58,13 +60,13 @@ const metadataBase: Metadata = {
     locale: 'en_PK',
     url: process.env.NEXT_PUBLIC_SITE_URL || 'https://pakhotels.pk',
     siteName: 'PakHotels',
-    title: 'PakHotels — Book Hotels in Pakistan Online at Real Prices',
+    title: 'Book Hotels in Pakistan Online at Real Room Prices',
     description: "Book hotels in Lahore, Islamabad, Karachi, Murree, Multan and across Pakistan. Compare real room prices per night, photos and verified guest reviews, and reserve in a minute.",
-    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'PakHotels — hotels across Pakistan' }],
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Hotels across Pakistan — real room prices and guest reviews' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'PakHotels — Hotels across Pakistan',
+    title: 'Hotels across Pakistan — Real Room Prices & Reviews',
     description: 'Compare hotel room prices across Pakistan and book online in a minute.',
     images: ['/opengraph-image'],
   },
@@ -87,9 +89,11 @@ const metadataBase: Metadata = {
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSiteSettings();
   const meta: Metadata = { ...metadataBase };
-  if (s.seoTitle) {
-    meta.title = { default: s.seoTitle, template: "%s" };
-    meta.openGraph = { ...meta.openGraph, title: s.seoTitle };
+  // The admin's default title, without the site name (titles never carry it).
+  const seoTitle = stripBrand(s.seoTitle || '');
+  if (seoTitle) {
+    meta.title = { default: seoTitle, template: "%s" };
+    meta.openGraph = { ...meta.openGraph, title: seoTitle };
   }
   if (s.seoDescription) {
     meta.description = s.seoDescription;
@@ -105,7 +109,15 @@ export async function generateMetadata(): Promise<Metadata> {
     meta.creator = s.siteName;
     meta.publisher = s.siteName;
   }
-  if (s.googleVerification) meta.verification = { google: s.googleVerification };
+  // Search Console / Bing codes, cleaned of whatever was pasted around them (lib/verification.ts).
+  const google = verificationCodes(s.googleVerification);
+  const bing = verificationCodes(s.bingVerification);
+  if (google.length || bing.length) {
+    meta.verification = {
+      ...(google.length ? { google: google.length === 1 ? google[0] : google } : {}),
+      ...(bing.length ? { other: { 'msvalidate.01': bing } } : {}),
+    };
+  }
   /*
    * The favicon from Settings → Appearance, and only that one: the built-in
    * favicon.ico now lives in public/ (still served at /favicon.ico) instead

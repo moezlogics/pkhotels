@@ -298,19 +298,26 @@ function clip(s: string, max: number): string {
 }
 
 /**
- * "Legend Hotel Islamabad — Rooms from Rs 13,999 | PakHotels".
- * Name first (what people search), city when the name lacks it, the price
- * that wins the click, and the brand when it still fits in ~60 characters.
- * An owner's own SEO title wins when it fits.
+ * "Legend Hotel Islamabad — Rooms from Rs 13,999/Night".
+ * Name first (what people search), city when the name lacks it, then the
+ * price that wins the click — never the site name (titles are the page's own
+ * words). An owner's own SEO title wins when it fits.
  */
 export function hotelSeoTitle(h: SeoHotel): string {
-  const own = (h.metaTitle || '').trim();
+  const own = (h.metaTitle || '').replace(/\s*[|—–-]\s*PakHotels(\.pk)?\s*$/i, '').trim();
   if (own && own.length <= 60) return own;
   const city = h.cityName && !h.name.toLowerCase().includes(h.cityName.toLowerCase()) ? `, ${h.cityName}` : '';
   const base = `${h.name}${city}`;
-  const price = h.minPrice ? ` — Rooms from ${pkr(h.minPrice)}` : '';
-  for (const t of [`${base}${price} | PakHotels`, `${base}${price}`, `${base} — Book Online | PakHotels`, `${base} | PakHotels`]) {
-    if (t.length <= 62) return t;
+  const kind = h.stars ? `${h.stars}-Star ${typeLabel(h.propertyType || 'hotel')}` : '';
+  const price = h.minPrice ? `Rooms from ${pkr(h.minPrice)}` : '';
+  for (const t of [
+    price && `${base} — ${price}/Night`,
+    price && `${base} — ${price}`,
+    kind && `${base} — ${kind}`,
+    `${base} — Room Prices & Reviews`,
+    `${h.name} — Room Prices & Reviews`,
+  ]) {
+    if (t && t.length <= 62) return t;
   }
   return clip(base, 62);
 }
@@ -321,6 +328,41 @@ export function hotelSeoTitle(h: SeoHotel): string {
  * See photos, room prices and reviews." — ≤ 158 characters, built from live
  * data so the price and rating in the snippet are never stale.
  */
+/**
+ * Title for a list page — "Hotels in Lahore — 82 Hotels from Rs 3,500/Night",
+ * shortened step by step to fit ~60 characters. Never with the site name.
+ */
+export function archiveTitle(h1: string, count: number, minPrice?: number): string {
+  if (minPrice && minPrice < 500) minPrice = 0; // a data-entry slip, not a real rate
+  const n = count > 1 ? `${count} ${/guest house/i.test(h1) ? 'Guest Houses' : /apartment/i.test(h1) ? 'Apartments' : 'Hotels'}` : '';
+  const from = minPrice ? `from ${pkr(minPrice)}` : '';
+  for (const t of [
+    n && from && `${h1} — ${n} ${from}/Night`,
+    n && from && `${h1} — ${n} ${from}`,
+    from && `${h1} — Rooms ${from}/Night`,
+    from && `${h1} ${from}`,
+    n && `${h1} — Compare ${n}`,
+    `${h1} — Compare Prices & Book Online`,
+    `${h1} — Book Online`,
+  ]) {
+    if (t && t.length <= 62) return t;
+  }
+  return clip(h1, 62);
+}
+
+/** Snippet for a list page, built from live numbers; ≤ 158 characters. */
+export function archiveDescription(h1: string, count: number, minPrice?: number, where?: string): string {
+  if (minPrice && minPrice < 500) minPrice = 0;
+  const lead = count > 1 ? `Compare ${count} ${h1.charAt(0).toLowerCase()}${h1.slice(1)}` : `Find ${h1.charAt(0).toLowerCase()}${h1.slice(1)}`;
+  const price = minPrice ? ` with rooms from ${pkr(minPrice)} a night` : ' with nightly room prices';
+  const options = [
+    `${lead}${price}. See photos, house rules and guest reviews${where ? ` for every stay in ${where}` : ''}, then book online in a minute.`,
+    `${lead}${price}. See photos, house rules and guest reviews, then book online in a minute.`,
+    `${lead}${price}. Photos, house rules and reviews — book online.`,
+  ];
+  return options.find((o) => o.length <= 158) ?? clip(options[options.length - 1]!, 158);
+}
+
 export function hotelSeoDescription(h: SeoHotel): string {
   const own = (h.metaDescription || '').trim();
   if (own.length >= 70 && own.length <= 160) return own;

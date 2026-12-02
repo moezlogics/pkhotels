@@ -1,26 +1,42 @@
 import Link from 'next/link';
 import { ArrowRight, Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import Breadcrumbs from '@/components/Breadcrumbs';
 import { serverApi } from '@/lib/server-api';
 import { getSiteSettings } from '@/lib/site-settings.server';
 import { resolved, waDigits } from '@/lib/site-settings';
 
 /*
- * About, Contact, Privacy Policy and Terms: the text comes from Dashboard →
- * Static Pages (the page with this slug), so it is edited there; the contact
- * card beside it comes from Settings → General, so phone and email are only
- * ever typed once. Without a published page, `fallback` is shown.
+ * Every one of the site's own pages — About, Contact, the policies and
+ * guides — in one layout: breadcrumbs, the text from Dashboard → Static Pages
+ * (or the built-in fallback), "last updated", a contact card and links on.
+ * Each page also gets structured data for its kind: AboutPage, ContactPage
+ * (with the contact point) or WebPage, plus its BreadcrumbList.
  */
 
+const SITE = (process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_BASE_URL || 'https://pakhotels.pk').replace(/\/$/, '');
+
 const LINKS = [
-  { href: '/properties/rent', label: 'All rentals' },
-  { href: '/properties/rent/house', label: 'Houses for rent' },
-  { href: '/properties/rent/upper-portion', label: 'Portions for rent' },
-  { href: '/properties/rent/room', label: 'Rooms & hostels' },
-  { href: '/packages', label: 'Packages for dealers' },
-  { href: '/blog', label: 'Renting guides' },
+  { href: '/hotels', label: 'All hotels' },
+  { href: '/hotels/lahore', label: 'Hotels in Lahore' },
+  { href: '/hotels/islamabad', label: 'Hotels in Islamabad' },
+  { href: '/hotels/karachi', label: 'Hotels in Karachi' },
+  { href: '/find-booking', label: 'Find my booking' },
+  { href: '/safety-tips', label: 'Travel and booking safety' },
+  { href: '/list-your-hotel', label: 'List your hotel' },
 ];
 
-async function getPage(slug: string): Promise<{ title?: string; content?: string; updatedAt?: string } | null> {
+const LEGAL = [
+  { href: '/privacy-policy', label: 'Privacy policy' },
+  { href: '/terms', label: 'Terms of service' },
+  { href: '/cookie-policy', label: 'Cookie policy' },
+  { href: '/listing-policy', label: 'Listing policy' },
+  { href: '/refund-policy', label: 'Refund policy' },
+  { href: '/disclaimer', label: 'Disclaimer' },
+];
+
+type CmsPage = { title?: string; content?: string; updatedAt?: string; createdAt?: string; metaDescription?: string; excerpt?: string };
+
+async function getPage(slug: string): Promise<CmsPage | null> {
   try {
     const page = await serverApi.getPageBySlug(slug);
     return page?.content ? page : null;
@@ -34,19 +50,70 @@ export default async function StaticPageView({
   title,
   fallback,
   contactFirst = false,
+  page: given,
 }: {
   slug: string;
   title: string;
   fallback?: React.ReactNode;
   /** Contact page: the contact card leads, full width on phones. */
   contactFirst?: boolean;
+  /** Already fetched by the caller (the CMS route), to save a request. */
+  page?: CmsPage | null;
 }) {
-  const [page, settings] = await Promise.all([getPage(slug), getSiteSettings()]);
+  const [page, settings] = await Promise.all([given !== undefined ? Promise.resolve(given) : getPage(slug), getSiteSettings()]);
   const r = resolved(settings);
+  const heading = page?.title || title;
+  const url = `${SITE}/${slug}`;
+  const isLegal = LEGAL.some((l) => l.href === `/${slug}`);
+  const updated = page?.updatedAt ? new Date(page.updatedAt) : null;
+
+  const crumbs = [
+    { name: 'Home', url: '/' },
+    { name: heading, url: `/${slug}` },
+  ];
+  const kind = slug === 'about' ? 'AboutPage' : slug === 'contact' ? 'ContactPage' : 'WebPage';
+  const phone = r.phone.replace(/[^\d+]/g, '');
+  const schema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': kind,
+        '@id': `${url}#page`,
+        url,
+        name: heading,
+        ...(page?.metaDescription || page?.excerpt ? { description: page.metaDescription || page.excerpt } : {}),
+        inLanguage: 'en-PK',
+        isPartOf: { '@id': `${SITE}/#website` },
+        about: { '@id': `${SITE}/#organization` },
+        ...(updated ? { dateModified: updated.toISOString() } : {}),
+        ...(page?.createdAt ? { datePublished: new Date(page.createdAt).toISOString() } : {}),
+        breadcrumb: { '@id': `${url}#breadcrumb` },
+        ...(kind === 'ContactPage'
+          ? {
+              mainEntity: {
+                '@type': 'Organization',
+                '@id': `${SITE}/#organization`,
+                name: r.siteName,
+                url: `${SITE}/`,
+                email: r.email,
+                contactPoint: [
+                  { '@type': 'ContactPoint', telephone: phone, contactType: 'customer support', areaServed: 'PK', availableLanguage: ['English', 'Urdu'] },
+                ],
+              },
+            }
+          : {}),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${url}#breadcrumb`,
+        itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: `${SITE}${c.url === '/' ? '/' : c.url}` })),
+      },
+    ],
+  };
 
   const contact = (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4">
-      <h2 className="text-[15px] font-semibold text-slate-900">Contact us</h2>
+    <div className="rounded-[20px] bg-white p-5 border border-[color:var(--border)]">
+      <h2 className="text-[15px] font-bold text-ink">Contact us</h2>
       <ul className="mt-3 space-y-2.5 text-[14px]">
         <li>
           <a href={r.phoneHref} className="inline-flex items-center gap-2 text-slate-700 hover:text-ink">
@@ -87,41 +154,50 @@ export default async function StaticPageView({
     </div>
   );
 
+  const linkList = (title: string, links: { href: string; label: string }[]) => (
+    <nav aria-label={title} className="rounded-[20px] bg-white border border-[color:var(--border)]">
+      <h2 className="border-b border-[color:var(--border)] px-5 py-3 text-[15px] font-bold text-ink">{title}</h2>
+      <ul className="divide-y divide-neutral-100">
+        {links
+          .filter((l) => l.href !== `/${slug}`)
+          .map(({ href, label }) => (
+            <li key={href}>
+              <Link href={href} className="flex items-center justify-between px-5 py-2.5 text-[14px] text-slate-700 hover:text-ink">
+                {label}
+                <ArrowRight className="h-3.5 w-3.5 text-slate-300" />
+              </Link>
+            </li>
+          ))}
+      </ul>
+    </nav>
+  );
+
   return (
-    <div className="container mx-auto px-4 py-8 sm:py-10">
+    <div className="container mx-auto px-4 py-6 sm:py-10">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+      <Breadcrumbs items={crumbs} />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-12">
-        <article className="max-w-3xl">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{page?.title || title}</h1>
+        <article className="min-w-0 max-w-3xl rounded-[24px] bg-white px-5 py-6 border border-[color:var(--border)] sm:px-8 sm:py-8">
+          <h1 className="text-[28px] font-bold leading-tight text-ink sm:text-[36px]">{heading}</h1>
+          {updated && isLegal && (
+            <p className="mt-2 text-[13px] text-slate-500">
+              Last updated {updated.toLocaleDateString('en-PK', { day: 'numeric', month: 'long', year: 'numeric' })}
+            </p>
+          )}
           {contactFirst && <div className="mt-5 lg:hidden">{contact}</div>}
           {page?.content ? (
             <div
-              className="prose prose-slate mt-4 max-w-none text-[15.5px] leading-relaxed prose-headings:text-slate-900 prose-h2:mt-8 prose-h2:text-lg prose-a:text-ink"
+              className="prose mt-5 max-w-none text-[15px] leading-relaxed text-slate-700 prose-headings:text-ink prose-a:text-primary prose-h2:mt-8 prose-h2:text-[20px]"
               dangerouslySetInnerHTML={{ __html: page.content }}
             />
           ) : (
             fallback
           )}
-          {page?.updatedAt && slug !== 'about' && slug !== 'contact' && (
-            <p className="mt-8 text-[12.5px] text-slate-500">
-              Last updated {new Date(page.updatedAt).toLocaleDateString('en-PK', { day: 'numeric', month: 'long', year: 'numeric' })}
-            </p>
-          )}
         </article>
         <aside className="space-y-4 lg:pt-1">
           <div className={contactFirst ? 'hidden lg:block' : ''}>{contact}</div>
-          <nav aria-label="Explore" className="rounded-2xl border border-slate-200 bg-white">
-            <h2 className="border-b border-slate-200 px-4 py-3 text-[15px] font-semibold text-slate-900">Explore</h2>
-            <ul className="divide-y divide-slate-100">
-              {LINKS.map(({ href, label }) => (
-                <li key={href}>
-                  <Link href={href} className="flex items-center justify-between px-4 py-2.5 text-[14px] text-slate-700 hover:bg-slate-50 hover:text-ink">
-                    {label}
-                    <ArrowRight className="h-3.5 w-3.5 text-slate-300" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          {linkList('Explore', LINKS)}
+          {isLegal && linkList('Policies', LEGAL)}
         </aside>
       </div>
     </div>

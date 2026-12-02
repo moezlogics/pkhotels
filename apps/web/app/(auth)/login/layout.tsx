@@ -12,7 +12,7 @@ import { getSiteName } from "@/lib/site-settings.server";
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSiteName();
   return {
-  title: `Sign in — ${site}`,
+  title: "Sign in",
   description: `Sign in to ${site} to see your bookings and saved hotels, or manage your hotel.`,
   robots: { index: false, follow: true },
 };

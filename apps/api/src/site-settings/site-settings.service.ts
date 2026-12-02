@@ -26,6 +26,7 @@ type Field =
   | { kind: 'enum'; def: string; options: readonly string[] }
   | { kind: 'email'; def: string }
   | { kind: 'ga'; def: string }
+  | { kind: 'verify'; def: string }
   | { kind: 'adclient'; def: string }
   | { kind: 'adslot'; def: string }
   | { kind: 'adlayout'; def: string };
@@ -77,7 +78,9 @@ const FIELDS = {
   seoDescription: { kind: 'text', def: '', max: 200 },
   ogImageUrl: { kind: 'url', def: '' },
   gaMeasurementId: { kind: 'ga', def: '' },
-  googleVerification: { kind: 'text', def: '', max: 100 },
+  // Search Console / Bing: the whole tag, the code or the file name — see coerce('verify').
+  googleVerification: { kind: 'verify', def: '' },
+  bingVerification: { kind: 'verify', def: '' },
 
   // ── Announcement bar ──
   announcementEnabled: { kind: 'bool', def: false },
@@ -241,6 +244,25 @@ function coerce(field: Field, value: unknown): string | number | boolean {
         }))
         .filter((it) => it.id && pages.includes(it.page) && /^[a-z][a-zA-Z0-9:-]{0,40}$/.test(it.at));
       return JSON.stringify(clean);
+    }
+    case 'verify': {
+      /*
+       * Verification codes, as pasted: a whole <meta … content="CODE"> tag, the
+       * code alone, or the HTML-file name (google1a2b3c.html). Several are kept
+       * (one per line). Stored as the clean codes, so the page prints exactly
+       * what the search engine expects — the old text rule stripped "<>" and
+       * cut at 100 characters, which turned a pasted tag into garbage.
+       */
+      const out: string[] = [];
+      for (const piece of String(raw ?? '').split(/[\n,]+/).map((p) => p.trim()).filter(Boolean)) {
+        const content = /content\s*=\s*["']?([A-Za-z0-9_-]{10,120})/i.exec(piece);
+        const file = /(google[a-z0-9]+\.html)/i.exec(piece);
+        const bare = piece.replace(/^["']|["'/\s]+$/g, '');
+        if (content) out.push(content[1]!);
+        else if (file) out.push(file[1]!.toLowerCase());
+        else if (/^[A-Za-z0-9_-]{10,120}$/.test(bare)) out.push(bare);
+      }
+      return [...new Set(out)].slice(0, 5).join('\n');
     }
     case 'ga': {
       const v = String(raw ?? '').toUpperCase();

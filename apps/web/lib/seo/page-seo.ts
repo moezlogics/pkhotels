@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { INDEX, NOINDEX, ogImage } from "./robots";
 
 /**
  * Per-page metadata, with the admin panel able to override it.
@@ -25,6 +26,10 @@ import type { Metadata } from "next";
  * the home page when it is missing, when the API is down, or when the build
  * runs with no API at all — which it does.
  */
+
+/** "About us | PakHotels" → "About us": the site name never goes in a title. */
+export const stripBrand = (t: string) =>
+  t.replace(/\s*[|—–-]\s*PakHotels(\.pk)?\s*$/i, "").replace(/^PakHotels(\.pk)?\s*[|—–:-]\s*/i, "").trim() || t;
 
 export interface PageSeo {
   /** Shown in the tab and as the SERP headline. Keep it under ~60 characters. */
@@ -105,7 +110,8 @@ export async function pageMetadata(
 ): Promise<Metadata> {
   const cms = cmsSlug ? await cmsOverrides(cmsSlug) : null;
 
-  const title = cms?.metaTitle?.trim() || fallback.title;
+  // Never with the site name: titles are the page's own words (CMS overrides included).
+  const title = stripBrand(cms?.metaTitle?.trim() || fallback.title);
   const description =
     cms?.metaDescription?.trim() || cms?.excerpt?.trim() || fallback.description;
 
@@ -114,7 +120,7 @@ export async function pageMetadata(
     cms?.keywords && cms.keywords.length > 0 ? cms.keywords : fallback.keywords;
 
   return {
-    title,
+    title: { absolute: title },
     description,
     keywords,
     alternates: { canonical },
@@ -125,14 +131,14 @@ export async function pageMetadata(
       siteName: "PakHotels",
       title,
       description,
+      images: [{ url: ogImage(title), width: 1200, height: 630, alt: title }],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
+      images: [ogImage(title)],
     },
-    robots: fallback.noindex
-      ? { index: false, follow: true }
-      : { index: true, follow: true },
+    robots: fallback.noindex ? NOINDEX : INDEX,
   };
 }
