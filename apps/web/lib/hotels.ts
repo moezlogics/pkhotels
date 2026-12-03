@@ -335,27 +335,14 @@ export const titleWords = (s: string) =>
 const nounFor = (h1: string) => (/guest house/i.test(h1) ? 'Guest Houses' : /apartment/i.test(h1) ? 'Apartments' : 'Hotels');
 
 /**
- * Title for a list page, keyword first and within ~60 characters, never with
- * the site name: "Hotels in Lahore – Book 82 Hotels from Rs 2,000/Night".
+ * Title for a list page: the main keyword (the page's heading) and the
+ * cheapest room — "Hotels in Lahore - Starts from Rs 2,000". Never the site
+ * name. A title typed in the dashboard wins over this.
  */
-export function archiveTitle(h1: string, count: number, minPrice?: number): string {
-  if (minPrice && minPrice < 500) minPrice = 0; // a data-entry slip, not a real rate
+export function archiveTitle(h1: string, _count: number, minPrice?: number): string {
   const head = titleWords(h1);
-  const n = count > 1 ? `${count} ${nounFor(h1)}` : '';
-  const from = minPrice ? `from ${pkr(minPrice)}` : '';
-  for (const t of [
-    n && from && `${head} – Book ${n} ${from}/Night`,
-    n && from && `${head} – ${n} ${from}/Night`,
-    from && `${head} ${from}/Night – Book Online`,
-    from && `${head} ${from}/Night`,
-    n && `${head} – Compare ${n} & Book Online`,
-    n && `${head} – ${n} with Rates & Reviews`,
-    `${head} – Room Rates, Photos & Reviews`,
-    `${head} – Book Online`,
-  ]) {
-    if (t && t.length <= 62) return t;
-  }
-  return clip(head, 62);
+  // Under Rs 500 is a data-entry slip, not a real rate.
+  return minPrice && minPrice >= 500 ? `${head} - Starts from ${pkr(minPrice)}` : head;
 }
 
 /**

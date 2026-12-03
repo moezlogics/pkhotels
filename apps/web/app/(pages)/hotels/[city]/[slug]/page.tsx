@@ -41,7 +41,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     const sp = await searchParams;
     const seg = SEGMENTS[slug]!;
     const h1 = seg.h1(info.name);
-    const res = await searchHotels({ city: info.slug, limit: 1, sort: 'price_asc', ...(seg.type ? { type: seg.type } : {}), ...(seg.stars ? { stars: seg.stars } : {}) });
+    const res = await searchHotels({ city: info.slug, limit: 1, sort: 'price_asc', minPrice: 500, ...(seg.type ? { type: seg.type } : {}), ...(seg.stars ? { stars: seg.stars } : {}) });
     const total = res?.total ?? 0;
     const cheapest = res?.items?.[0]?.minPrice;
     const title = archiveTitle(h1, total, cheapest);

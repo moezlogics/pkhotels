@@ -34,7 +34,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   if (isSegment(city)) {
     const seg = SEGMENTS[city]!;
     const h1 = seg.h1('Pakistan');
-    const res = await searchHotels({ limit: 1, sort: 'price_asc', ...(seg.type ? { type: seg.type } : {}), ...(seg.stars ? { stars: seg.stars } : {}) });
+    const res = await searchHotels({ limit: 1, sort: 'price_asc', minPrice: 500, ...(seg.type ? { type: seg.type } : {}), ...(seg.stars ? { stars: seg.stars } : {}) });
     const total = res?.total ?? 0;
     const cheapest = res?.items?.[0]?.minPrice;
     const title = archiveTitle(h1, total, cheapest);
