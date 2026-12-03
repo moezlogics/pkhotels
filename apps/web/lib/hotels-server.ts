@@ -69,7 +69,7 @@ export const featuredHotels = (limit = 8, city?: string) =>
 export const hotelCities = () => get<CityStat[]>('/hotels/cities', 600).then((r) => r ?? []);
 
 export const cityInfo = (slug: string) =>
-  getOr404<{ slug: string; name: string; metaTitle: string; metaDescription: string; description: string; thumbnail: string; count: number; minPrice?: number }>(
+  getOr404<{ slug: string; name: string; metaTitle: string; metaDescription: string; description: string; thumbnail: string; count: number; minPrice?: number; areas?: string[] }>(
     `/hotels/city/${encodeURIComponent(slug)}`,
     600,
   );

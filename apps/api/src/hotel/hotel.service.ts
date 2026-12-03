@@ -14,6 +14,7 @@ import { addDays, clampInt, escapeRegex, maybeStay, nightsOf, parseStay, slugify
 import { RevalidateService } from '../revalidate/revalidate.service';
 import { DiscordService, DISCORD_COLORS } from '../notify/discord.service';
 import { PushService } from '../push/push.service';
+import { CITY_TEXT } from '../setup/city-content';
 
 export interface Actor {
   userId: string;
@@ -257,7 +258,16 @@ export class HotelService {
     }
     const count = await this.hotels.countDocuments({ citySlug: s, status: 'approved' });
     if (!city && !count) throw new NotFoundException();
-    const [cheapest] = await this.hotels.find({ citySlug: s, status: 'approved', minPrice: { $gt: 0 } }, { minPrice: 1 }).sort({ minPrice: 1 }).limit(1).lean().exec();
+    // Rates under Rs 500 are typing slips (a dollar price, a missing zero), not a real cheapest room.
+    const [[cheapest], byArea] = await Promise.all([
+      this.hotels.find({ citySlug: s, status: 'approved', minPrice: { $gte: 500 } }, { minPrice: 1 }).sort({ minPrice: 1 }).limit(1).lean().exec(),
+      this.hotels.aggregate([
+        { $match: { citySlug: s, status: 'approved', areaName: { $nin: [null, ''] } } },
+        { $group: { _id: '$areaName', n: { $sum: 1 } } },
+        { $sort: { n: -1 } },
+        { $limit: 4 },
+      ]).exec(),
+    ]);
     return {
       slug: s,
       name: city?.name ?? hotel?.cityName ?? s,
@@ -267,7 +277,28 @@ export class HotelService {
       thumbnail: city?.thumbnail ?? '',
       count,
       minPrice: (cheapest as any)?.minPrice ?? 0,
+      /** The areas with the most hotels, busiest first — for the page's description. */
+      areas: byArea.length ? byArea.map((a: any) => String(a._id)).filter(Boolean) : await this.areasFromAddresses(s),
     };
+  }
+
+  /**
+   * Hotels imported without an area still name it in their address. The
+   * well-known hotel areas of the city (setup/city-content.ts) are counted in
+   * the addresses, and those that really appear come back, busiest first.
+   */
+  private async areasFromAddresses(citySlug: string): Promise<string[]> {
+    const known = CITY_TEXT[citySlug]?.areas ?? [];
+    if (!known.length) return [];
+    const rows = await this.hotels.find({ citySlug, status: 'approved' }, { address: 1, name: 1 }).lean().exec();
+    const text = rows.map((r: any) => `${r.address ?? ''} ${r.name ?? ''}`.toLowerCase());
+    return known
+      .map(([label]) => label.split(/ and |,/)[0]!.replace(/ side$/i, '').trim())
+      .map((name) => ({ name, n: text.filter((t) => t.includes(name.toLowerCase())).length }))
+      .filter((a) => a.n > 0)
+      .sort((a, b) => b.n - a.n)
+      .slice(0, 4)
+      .map((a) => a.name);
   }
 
   /** Every live slug for the sitemap. */

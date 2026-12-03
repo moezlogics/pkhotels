@@ -328,37 +328,54 @@ export function hotelSeoTitle(h: SeoHotel): string {
  * See photos, room prices and reviews." — ≤ 158 characters, built from live
  * data so the price and rating in the snippet are never stale.
  */
+/** "guest houses in Lahore" → "Guest Houses in Lahore" (small words stay small). */
+export const titleWords = (s: string) =>
+  s.replace(/\b([a-z])([a-z]*)/g, (w, f: string, rest: string) => (['in', 'of', 'and', 'the', 'for'].includes(w) ? w : f.toUpperCase() + rest));
+
+const nounFor = (h1: string) => (/guest house/i.test(h1) ? 'Guest Houses' : /apartment/i.test(h1) ? 'Apartments' : 'Hotels');
+
 /**
- * Title for a list page — "Hotels in Lahore — 82 Hotels from Rs 3,500/Night",
- * shortened step by step to fit ~60 characters. Never with the site name.
+ * Title for a list page, keyword first and within ~60 characters, never with
+ * the site name: "Hotels in Lahore – Book 82 Hotels from Rs 2,000/Night".
  */
 export function archiveTitle(h1: string, count: number, minPrice?: number): string {
   if (minPrice && minPrice < 500) minPrice = 0; // a data-entry slip, not a real rate
-  const n = count > 1 ? `${count} ${/guest house/i.test(h1) ? 'Guest Houses' : /apartment/i.test(h1) ? 'Apartments' : 'Hotels'}` : '';
+  const head = titleWords(h1);
+  const n = count > 1 ? `${count} ${nounFor(h1)}` : '';
   const from = minPrice ? `from ${pkr(minPrice)}` : '';
   for (const t of [
-    n && from && `${h1} — ${n} ${from}/Night`,
-    n && from && `${h1} — ${n} ${from}`,
-    from && `${h1} — Rooms ${from}/Night`,
-    from && `${h1} ${from}`,
-    n && `${h1} — Compare ${n}`,
-    `${h1} — Compare Prices & Book Online`,
-    `${h1} — Book Online`,
+    n && from && `${head} – Book ${n} ${from}/Night`,
+    n && from && `${head} – ${n} ${from}/Night`,
+    from && `${head} ${from}/Night – Book Online`,
+    from && `${head} ${from}/Night`,
+    n && `${head} – Compare ${n} & Book Online`,
+    n && `${head} – ${n} with Rates & Reviews`,
+    `${head} – Room Rates, Photos & Reviews`,
+    `${head} – Book Online`,
   ]) {
     if (t && t.length <= 62) return t;
   }
-  return clip(h1, 62);
+  return clip(head, 62);
 }
 
-/** Snippet for a list page, built from live numbers; ≤ 158 characters. */
-export function archiveDescription(h1: string, count: number, minPrice?: number, where?: string): string {
+/**
+ * Snippet for a list page from live numbers, ≤ 158 characters: "Book hotels in
+ * Lahore from Rs 2,000 a night. Compare 82 hotels in Gulberg, Mall Road and
+ * DHA with real photos, guest reviews and room rates."
+ */
+export function archiveDescription(h1: string, count: number, minPrice?: number, where?: string, areas: string[] = []): string {
   if (minPrice && minPrice < 500) minPrice = 0;
-  const lead = count > 1 ? `Compare ${count} ${h1.charAt(0).toLowerCase()}${h1.slice(1)}` : `Find ${h1.charAt(0).toLowerCase()}${h1.slice(1)}`;
-  const price = minPrice ? ` with rooms from ${pkr(minPrice)} a night` : ' with nightly room prices';
+  const lower = h1.charAt(0).toLowerCase() + h1.slice(1);
+  const noun = nounFor(h1).toLowerCase();
+  const from = minPrice ? ` from ${pkr(minPrice)} a night` : '';
+  const top = areas.filter(Boolean).slice(0, 3);
+  const inAreas = top.length >= 2 ? ` in ${top.slice(0, -1).join(', ')} and ${top[top.length - 1]}` : '';
+  const n = count > 1 ? `${count} ${noun}` : noun;
   const options = [
-    `${lead}${price}. See photos, house rules and guest reviews${where ? ` for every stay in ${where}` : ''}, then book online in a minute.`,
-    `${lead}${price}. See photos, house rules and guest reviews, then book online in a minute.`,
-    `${lead}${price}. Photos, house rules and reviews — book online.`,
+    `Book ${lower}${from}. Compare ${n}${inAreas} with real photos, guest reviews and room rates, then reserve online in a minute.`,
+    `Book ${lower}${from}. Compare ${n}${inAreas} with photos, reviews and room rates.`,
+    `Book ${lower}${from}. Compare ${n} with real photos, guest reviews and room rates, then reserve online in a minute.`,
+    `Book ${lower}${from}. Compare ${n} with photos, reviews and room rates${where ? ` across ${where}` : ''}.`,
   ];
   return options.find((o) => o.length <= 158) ?? clip(options[options.length - 1]!, 158);
 }

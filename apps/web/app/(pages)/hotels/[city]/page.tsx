@@ -54,7 +54,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   if (!info) return { title: 'Hotels', robots: NOINDEX };
   const h1 = `Hotels in ${info.name}`;
   const title = (info.metaTitle || '').replace(/\s*[|—–-]\s*PakHotels(\.pk)?\s*$/i, '').trim() || archiveTitle(h1, info.count, info.minPrice);
-  const description = info.metaDescription || archiveDescription(h1, info.count, info.minPrice, info.name);
+  const description = info.metaDescription || archiveDescription(h1, info.count, info.minPrice, info.name, info.areas);
   const image = info.thumbnail || ogImage(h1, info.count > 1 ? `${info.count} places to stay · Compare room prices and reviews` : 'Compare room prices and reviews');
   return {
     title: { absolute: title },
