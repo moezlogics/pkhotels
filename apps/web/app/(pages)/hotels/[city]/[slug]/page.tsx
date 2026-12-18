@@ -16,6 +16,8 @@ import { AMENITIES, AMENITY_GROUPS, amenity } from '@/lib/hotel-amenities';
 import { COUPLE_POLICIES, LANGUAGE_LABELS, archiveDescription, archiveTitle, cityPath, fmtTime, hotelPath, hotelSeoDescription, hotelSeoTitle, isSegment, SEGMENTS, pkr, ratingWord, readStay, typeLabel, waLink } from '@/lib/hotels';
 import { cityInfo, hotelBySlug, hotelReviews, searchHotels, similarHotels } from '@/lib/hotels-server';
 import { INDEX, NOINDEX, ogImage } from '@/lib/seo/robots';
+import { getSiteSettings } from '@/lib/site-settings.server';
+import { resolved } from '@/lib/site-settings';
 
 type SP = Record<string, string | string[] | undefined>;
 type Props = { params: Promise<{ city: string; slug: string }>; searchParams: Promise<SP> };
@@ -124,7 +126,7 @@ export default async function HotelOrSegment({ params, searchParams }: Props) {
 }
 
 async function HotelPage({ h, searchParams }: { h: NonNullable<Awaited<ReturnType<typeof hotelBySlug>>>; searchParams: Promise<SP> }) {
-  const [reviews, similar, sp] = await Promise.all([hotelReviews(h._id), similarHotels(h.slug), searchParams]);
+  const [reviews, similar, sp, settings] = await Promise.all([hotelReviews(h._id), similarHotels(h.slug), searchParams, getSiteSettings()]);
   const stay = readStay(sp);
   const images = [h.coverImage, ...h.gallery].filter((x, i, a) => x && a.indexOf(x) === i);
   const has = new Set(h.amenities);
@@ -134,7 +136,12 @@ async function HotelPage({ h, searchParams }: { h: NonNullable<Awaited<ReturnTyp
   const highlights = h.amenities.map(amenity).filter(Boolean);
   const couple = COUPLE_POLICIES[h.couplePolicy || 'not_stated'];
   const located = typeof h.lat === 'number' && typeof h.lng === 'number';
-  const wa = h.contact?.whatsapp;
+  // Admin-run hotels (`viaSite`): an empty number falls back to the site's own, so they always show Call and WhatsApp.
+  const site = resolved(settings);
+  const contact = h.contact?.viaSite
+    ? { ...h.contact, phone: h.contact.phone || site.phone, whatsapp: h.contact.whatsapp || site.whatsapp }
+    : h.contact;
+  const wa = contact?.whatsapp;
   const rs = h.reviewStats;
 
   const tabs = [
@@ -485,11 +492,11 @@ async function HotelPage({ h, searchParams }: { h: NonNullable<Awaited<ReturnTyp
               </section>
             )}
 
-            {h.contact && (h.contact.phone || wa) && (
+            {contact && (contact.phone || wa) && (
               <section className={`${block} lg:hidden`}>
-                <h2 className={h2}>Talk to the hotel</h2>
+                <h2 className={h2}>{contact.viaSite ? 'Call or WhatsApp to book' : 'Talk to the hotel'}</h2>
                 <div className="mt-3 grid grid-cols-2 gap-2">
-                  {h.contact.phone && <a href={`tel:${h.contact.phone}`} className="flex h-12 items-center justify-center gap-2 rounded-full border border-neutral-300 text-[16px] font-semibold text-ink"><Phone className="h-4 w-4" /> Call</a>}
+                  {contact.phone && <a href={`tel:${contact.phone.replace(/[^\d+]/g, '')}`} className="flex h-12 items-center justify-center gap-2 rounded-full border border-neutral-300 text-[16px] font-semibold text-ink"><Phone className="h-4 w-4" /> Call</a>}
                   {wa && <a href={waLink(wa, `Assalam o Alaikum, I found ${h.name} on PakHotels.pk and want to ask about rooms.`)} target="_blank" rel="noopener" className="flex h-12 items-center justify-center gap-2 rounded-full border border-ink text-[16px] font-semibold text-ink"><MessageCircle className="h-4 w-4" /> WhatsApp</a>}
                 </div>
               </section>
@@ -504,9 +511,9 @@ async function HotelPage({ h, searchParams }: { h: NonNullable<Awaited<ReturnTyp
 
           <aside className="hidden space-y-4 lg:sticky lg:top-[7.5rem] lg:mt-6 lg:block lg:self-start">
             <SideBookCard />
-            {h.contact && (h.contact.phone || wa) && (
+            {contact && (contact.phone || wa) && (
               <div className="grid grid-cols-2 gap-2">
-                {h.contact.phone && <a href={`tel:${h.contact.phone}`} className="flex h-11 items-center justify-center gap-2 rounded-full border border-neutral-300 bg-white text-sm font-semibold text-ink"><Phone className="h-4 w-4" /> Call</a>}
+                {contact.phone && <a href={`tel:${contact.phone.replace(/[^\d+]/g, '')}`} className="flex h-11 items-center justify-center gap-2 rounded-full border border-neutral-300 bg-white text-sm font-semibold text-ink"><Phone className="h-4 w-4" /> Call</a>}
                 {wa && <a href={waLink(wa, `Assalam o Alaikum, I found ${h.name} on PakHotels.pk and want to ask about rooms.`)} target="_blank" rel="noopener" className="flex h-11 items-center justify-center gap-2 rounded-full border border-ink text-sm font-semibold text-ink"><MessageCircle className="h-4 w-4" /> WhatsApp</a>}
               </div>
             )}

@@ -79,7 +79,8 @@ export interface HotelDetail extends HotelCardData {
   metaDescription: string;
   updatedAt: string;
   claimed: boolean;
-  contact: { phone: string; whatsapp: string; email: string; website: string } | null;
+  /** `viaSite`: an admin-run hotel; empty numbers fall back to the site's own. */
+  contact: { phone: string; whatsapp: string; email: string; website: string; viaSite?: boolean } | null;
   advanceMode: 'none' | 'optional' | 'required';
   advancePercent: number;
   instantConfirm: boolean;

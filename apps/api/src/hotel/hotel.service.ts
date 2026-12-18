@@ -301,6 +301,24 @@ export class HotelService {
       .map((a) => a.name);
   }
 
+  /**
+   * Hotels the admin runs (never claimed, or owned by an admin account) show
+   * Call and WhatsApp so enquiries come straight in. `viaSite` tells the page
+   * to fill an empty number with the site's own. Owners' hotels: `null` —
+   * their number shows only on a plan that includes it.
+   */
+  private async adminHotelContact(h: any): Promise<{ phone: string; whatsapp: string; email: string; website: string; viaSite: true } | null> {
+    if (h.owner) {
+      const id = String(h.owner);
+      if (!Types.ObjectId.isValid(id)) return null;
+      const owner = await this.hotels.db.collection('users').findOne({ _id: { $in: [new Types.ObjectId(id), id as any] } }, { projection: { role: 1 } });
+      // An owner account that is gone leaves the hotel to the site.
+      if (owner && String(owner.role).toUpperCase() !== 'ADMIN') return null;
+    }
+    const phone = String(h.phone || '').trim();
+    return { phone, whatsapp: String(h.whatsapp || '').trim() || phone, email: '', website: '', viaSite: true };
+  }
+
   /** Every live slug for the sitemap. */
   async slugs() {
     return this.hotels.find({ status: 'approved' }, { slug: 1, updatedAt: 1, citySlug: 1, coverImage: 1, name: 1, propertyType: 1, stars: 1 }).lean().exec();
@@ -314,6 +332,7 @@ export class HotelService {
     const rooms = await this.rooms.find({ hotel: h._id, isActive: true }).sort({ sort: 1, price: 1 }).lean().exec();
     const reviewStats = await this.reviewSummary(h._id);
     const booking = await this.bookingGate(h);
+    const siteContact = perks.showContact ? null : await this.adminHotelContact(h).catch(() => null);
     return {
       ...this.toCard(h),
       description: h.description,
@@ -343,7 +362,7 @@ export class HotelService {
       metaDescription: h.metaDescription,
       updatedAt: h.updatedAt,
       claimed: !!h.owner,
-      contact: perks.showContact ? { phone: h.phone, whatsapp: h.whatsapp || h.phone, email: h.email, website: h.website } : null,
+      contact: perks.showContact ? { phone: h.phone, whatsapp: h.whatsapp || h.phone, email: h.email, website: h.website } : siteContact,
       advanceMode: perks.advancePayments ? h.advanceMode : 'none',
       advancePercent: h.advancePercent,
       instantConfirm: !!(perks.instantConfirm && h.instantConfirm),
