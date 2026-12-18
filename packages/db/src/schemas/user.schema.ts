@@ -103,6 +103,13 @@ export class User {
   @Prop({ select: false })
   lockUntil?: Date;
 
+  /** "Forgot password": SHA-256 of the emailed token, and when it stops working. */
+  @Prop({ select: false, index: true, sparse: true })
+  resetPasswordHash?: string;
+
+  @Prop({ select: false })
+  resetPasswordExpires?: Date;
+
   /** Push notification groups this person switched off (Dashboard → Notifications). */
   @Prop({ type: [String], default: undefined })
   pushOff?: string[];

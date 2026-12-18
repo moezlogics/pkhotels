@@ -396,6 +396,7 @@ function FlowBody({ startStep, preselect, onClose }: { startStep: Step; preselec
                         <span className="text-right">
                           {q!.totalBefore > q!.total && <span className="mr-1.5 text-[14px] text-neutral-400 line-through tabular">{pkr(q!.totalBefore)}</span>}
                           <span className="text-[18px] font-semibold text-ink tabular">{pkr(q!.total)}</span>
+                          <span className="block text-[12.5px] text-neutral-500">total for {nightsLabel(nights)}</span>
                         </span>
                       </div>
                     </div>
@@ -454,6 +455,11 @@ function FlowBody({ startStep, preselect, onClose }: { startStep: Step; preselec
                   </button>
                 </div>
               </Field>
+              {mode === 'signin' && (
+                <a href={`/forgot-password${acct.email ? `?email=${encodeURIComponent(acct.email)}` : ''}`} target="_blank" className="-mt-1 block text-right text-[14px] text-neutral-600 underline">
+                  Forgot your password?
+                </a>
+              )}
               {acctErr && <p className="rounded-xl bg-red-50 px-3.5 py-2.5 text-[14px] text-red-700">{acctErr}</p>}
               <button type="submit" disabled={busy} className={cn(cta, 'flex w-full items-center justify-center gap-2')}>
                 {busy && <Loader2 className="h-5 w-5 animate-spin" />}

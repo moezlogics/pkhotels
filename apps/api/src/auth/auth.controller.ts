@@ -20,12 +20,14 @@ import { AuthGuard } from '@nestjs/passport';
 import { ConfigService } from '@nestjs/config';
 import { GoogleOauthGuard } from './guards/google-oauth.guard';
 import type { GoogleProfile } from './strategies/google.strategy';
+import { PasswordResetService } from './password-reset.service';
 
 @Controller('auth')
 export class AuthController {
   constructor(
     private authService: AuthService,
     private config: ConfigService,
+    private passwordReset: PasswordResetService,
   ) {}
 
   /**
@@ -36,13 +38,30 @@ export class AuthController {
    * without Google credentials shows no dead button.
    */
   @Get('providers')
-  providers(): { google: boolean } {
+  providers(): { google: boolean; emailReset: boolean } {
     return {
       google: Boolean(
         this.config.get<string>('GOOGLE_CLIENT_ID') &&
           this.config.get<string>('GOOGLE_CLIENT_SECRET'),
       ),
+      emailReset: this.passwordReset.enabled,
     };
+  }
+
+  /** Emails a one-hour reset link. Same reply whether or not the address has an account. */
+  @Post('forgot-password')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 5, ttl: 15 * 60000 } })
+  forgotPassword(@Body() body: { email?: string }) {
+    return this.passwordReset.request(body?.email);
+  }
+
+  /** Sets a new password from an emailed link. */
+  @Post('reset-password')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 10, ttl: 15 * 60000 } })
+  resetPassword(@Body() body: { token?: string; password?: string }) {
+    return this.passwordReset.reset(body?.token, body?.password);
   }
 
   /** Hands off to Google's consent screen; the guard does the redirecting. */

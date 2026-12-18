@@ -91,6 +91,37 @@ export class PushIconService {
     return null;
   }
 
+  /**
+   * The favicon exactly as uploaded in Settings → Appearance: no white square,
+   * no padding, no trimming — only turned into a PNG (browsers and iPhones
+   * don't all take .webp or .svg) and fitted into a square with transparent
+   * sides when it isn't square. The Apple icon puts the same picture on white
+   * edge to edge, because iOS paints transparent pixels black.
+   */
+  async favicon(kind: 'favicon' | 'apple'): Promise<Buffer | null> {
+    const s: any = await this.site.get().catch(() => ({}));
+    const src = String(s?.faviconUrl || '').trim();
+    if (!src) return null;
+    const key = `${kind}|${createHash('sha1').update(src).digest('hex').slice(0, 10)}`;
+    const hit = this.cache.get(key);
+    if (hit && Date.now() - hit.at < 10 * 60_000) return hit.png;
+    const buf = await this.fetchImage(src);
+    if (!buf) return null;
+    try {
+      const side = kind === 'apple' ? 180 : 192;
+      let img = sharp(buf, { density: 300 })
+        .ensureAlpha()
+        .resize(side, side, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } });
+      if (kind === 'apple') img = img.flatten({ background: { r: 255, g: 255, b: 255 } });
+      const png = await img.png().toBuffer();
+      this.cache.set(key, { at: Date.now(), png });
+      return png;
+    } catch (e: any) {
+      this.logger.warn(`could not make the ${kind} from ${src}: ${e?.message}`);
+      return null;
+    }
+  }
+
   async render(kind: 'icon' | 'badge', pushIcon?: string): Promise<Buffer | null> {
     const key = `${kind}|${await this.version(pushIcon)}`;
     const hit = this.cache.get(key);

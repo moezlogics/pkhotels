@@ -1,3 +1,5 @@
+import { PasswordResetService } from './password-reset.service';
+import { MailService } from '../mail/mail.service';
 import { Logger, Module, Provider } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AuthService } from './auth.service';
@@ -81,7 +83,7 @@ const googleStrategyProvider: Provider = {
       },
     }),
   ],
-  providers: [AuthService, JwtStrategy, googleStrategyProvider],
+  providers: [AuthService, JwtStrategy, googleStrategyProvider, PasswordResetService, MailService],
   controllers: [AuthController],
   exports: [AuthService, AuthService],
 })

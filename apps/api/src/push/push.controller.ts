@@ -82,6 +82,17 @@ export class PushController {
       .findOne({ userId: { $in: ids }, status: 'active', amount: { $gt: 0 }, $or: [{ endDate: null }, { endDate: { $gt: new Date() } }] }, { projection: { _id: 1 } }));
   }
 
+  /** The uploaded favicon as a PNG, exactly as uploaded (no white square). */
+  @Get(['favicon.png', 'apple-icon.png'])
+  async favicon(@Request() req, @Res() res: Response) {
+    const kind = String(req.path || req.url).includes('apple') ? 'apple' : 'favicon';
+    const png = await this.icons.favicon(kind);
+    if (!png) throw new NotFoundException('No favicon uploaded');
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+    res.end(png);
+  }
+
   /** The notification icon and the status-bar badge, made from the site's current icon. */
   @Get(['icon.png', 'badge.png'])
   async icon(@Request() req, @Res() res: Response) {

@@ -957,7 +957,7 @@ export class PropertyService {
             if (!visible.includes(String(filters.ownerId))) return null;
             query.owner = { $in: AgencyService.anyIds([String(filters.ownerId)]) };
           } else {
-            query.owner = visible.length === 1 ? userId : { $in: AgencyService.anyIds(visible) };
+            query.owner = { $in: AgencyService.anyIds(visible) }; // owner is stored as ObjectId or string
           }
         } else if (filters.ownerId) {
           if (!this.isValidObjectId(filters.ownerId)) return null;

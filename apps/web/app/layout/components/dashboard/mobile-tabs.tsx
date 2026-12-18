@@ -1,10 +1,12 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BedDouble, CalendarCheck, CalendarRange, Hotel, LayoutDashboard, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { bookingsApi } from "@/lib/hotels-api";
 
 /**
  * The dashboard's own tab bar, on phones.
@@ -37,6 +39,12 @@ const TABS: Tab[] = [
 
 export default function DashboardMobileTabs() {
   const pathname = usePathname() || "";
+  const [pending, setPending] = useState(0);
+
+  // Requests waiting for an answer; refreshed on every move so it clears once answered.
+  useEffect(() => {
+    bookingsApi.stats().then((s: { pending?: number }) => setPending(s?.pending || 0)).catch(() => undefined);
+  }, [pathname]);
 
   const active = (() => {
     if (pathname.startsWith("/dashboard/bookings")) return "bookings";
@@ -64,6 +72,11 @@ export default function DashboardMobileTabs() {
           >
             <span className={cn("grid h-8 w-12 place-items-center rounded-full transition-colors", on && "bg-highlight text-ink")}>
               <Icon className="h-[19px] w-[19px]" strokeWidth={on ? 2.4 : 1.9} />
+              {tab.key === "bookings" && pending > 0 && (
+                <span className="absolute ml-6 -mt-5 min-w-[17px] rounded-full bg-rose-500 px-1 text-center text-[10px] font-bold leading-[17px] text-white">
+                  {pending > 9 ? "9+" : pending}
+                </span>
+              )}
             </span>
             <span className={cn("max-w-full truncate text-[11px] leading-none", on ? "font-semibold" : "font-medium")}>{tab.label}</span>
           </Link>

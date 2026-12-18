@@ -15,6 +15,7 @@ import { getSiteSettings } from "@/lib/site-settings.server";
 import { isHex, themeStyle } from "@/lib/site-settings";
 import { verificationCodes } from "@/lib/verification";
 import { stripBrand } from "@/lib/seo/page-seo";
+import WhatsAppRef from '@/components/WhatsAppRef';
 
 // PakHotels's type: Manrope for reading (through the --font-geist-sans
 // variable the stylesheet already reads), Bricolage Grotesque for headings.
@@ -123,16 +124,18 @@ export async function generateMetadata(): Promise<Metadata> {
    * favicon.ico now lives in public/ (still served at /favicon.ico) instead
    * of app/, where Next added it to every page ahead of the admin's — so
    * browsers kept showing the old one. A PNG made from the same picture
-   * (/api/push/icon.png) is listed too, for browsers and iPhones that don't
+   * (/api/push/favicon.png) is listed too, for browsers and iPhones that don't
    * take .webp or .svg icons.
    */
   if (s.faviconUrl) {
     const v = encodeURIComponent((s.faviconUrl.split('/').pop() || '1').slice(0, 60));
-    const png = `/api/push/icon.png?v=${v}`;
+    // Exactly as uploaded, only converted to PNG — not the notification icon, which sits on a white square.
+    const png = `/api/push/favicon.png?v=${v}`;
+    const apple = `/api/push/apple-icon.png?v=${v}`;
     meta.icons = {
       icon: [{ url: png, type: 'image/png', sizes: '192x192' }, { url: s.faviconUrl }],
       shortcut: png,
-      apple: [{ url: png, sizes: '192x192' }],
+      apple: [{ url: apple, sizes: '180x180' }],
     };
   } else {
     // app/icon.tsx and app/apple-icon.tsx: the PakHotels mark.
@@ -163,6 +166,7 @@ export default async function RootLayout({
     // every component reads them through the Tailwind tokens.
     <html lang="en" className={fontVariables} style={themeStyle(settings)}>
       <body className="antialiased">
+        <WhatsAppRef />
         {/* First, and outside the providers: a stale document that cannot load
             its chunks must still be able to rescue itself. */}
         <ChunkReloadGuard />

@@ -50,6 +50,7 @@ function LoginForm() {
         <h1 className="font-display text-[34px] font-bold leading-[1.05] tracking-[-0.025em] text-ink">Welcome back</h1>
         <p className="mt-1.5 text-[16px] text-neutral-500">Sign in to see your trips and book faster.</p>
         {sp.get('sessionExpired') === 'true' && <p className="mt-4 rounded-xl bg-surface px-3.5 py-2.5 text-[15px] text-ink">Your session ended. Sign in again to continue.</p>}
+        {sp.get('reset') === '1' && <p className="mt-4 rounded-xl bg-emerald-50 px-3.5 py-2.5 text-[15px] text-emerald-800">Password changed. Sign in with your new password.</p>}
         {sp.get('error') === 'google' && <p className="mt-4 rounded-xl bg-red-50 px-3.5 py-2.5 text-[15px] text-red-700">Google sign-in did not finish. Try again, or use your email.</p>}
         <div className="mt-6">
           <GoogleButton next={next} disabled={busy} />
@@ -62,7 +63,7 @@ function LoginForm() {
           <label className="block">
             <span className="mb-1 flex justify-between text-[14px] font-medium text-neutral-600">
               Password
-              <Link href="/contact" className="font-normal underline">Forgot it?</Link>
+              <Link href={`/forgot-password${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ''}`} className="font-normal underline">Forgot it?</Link>
             </span>
             <div className="relative">
               <input className={`${input} pr-12`} type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" disabled={busy} />
@@ -78,7 +79,7 @@ function LoginForm() {
         </form>
         <p className="mt-5 text-[15px] text-neutral-600">
           New to PakHotels?{' '}
-          <Link href={`/register/${next ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-semibold text-ink underline">Create an account</Link>
+          <Link href={`/register${next ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-semibold text-ink underline">Create an account</Link>
         </p>
       </main>
     </div>
